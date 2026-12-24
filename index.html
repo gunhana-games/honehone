@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>ホネホネ</title>
+<meta name="description" content="骨を落として、つなげる。まちがっても、つながる。ブラウザで今すぐ遊べる無料の骨つめパズル。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ホネホネ">
+<meta property="og:description" content="骨を落として、つなげる。まちがっても、つながる。頭から腕が生えた何かができあがる、骨つめパズル。">
+<meta property="og:url" content="https://gunhana.com/honehone/">
+<meta property="og:image" content="https://gunhana.com/honehone/ogp.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ホネホネ">
+<meta name="twitter:description" content="骨を落として、つなげる。まちがっても、つながる。">
+<meta name="twitter:image" content="https://gunhana.com/honehone/ogp.png">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+  :root { --ivory: #f3ead3; --brass: #c9a24a; --ink: #2a211c; --wall: #14302c; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #0b1c1a; overflow: hidden; touch-action: none; overscroll-behavior: none; }
+  body { display: flex; align-items: center; justify-content: center; font-family: HhMaru, "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif; font-weight: 700; color: var(--ivory); user-select: none; -webkit-user-select: none; }
+  #stage { position: relative; overflow: hidden; background: var(--wall); }
+  #cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  [hidden] { display: none !important; }
+
+  /* 下の帯（ピンセット・音） */
+  #bar { position: absolute; left: 0; right: 0; bottom: 0; height: 7.6%; display: flex; align-items: center; justify-content: space-between; padding: 0 4%; pointer-events: none; }
+  #bar button { pointer-events: auto; font: inherit; color: var(--ink); border: 0; cursor: pointer; white-space: nowrap; }
+  #btnPick { display: flex; align-items: center; gap: .5em; height: 78%; padding: 0 1em 0 .8em; border-radius: 999px; background: linear-gradient(#e6c877, #b98f37); box-shadow: 0 .18em 0 #6f5420, inset 0 .1em 0 rgba(255,255,255,.5); font-size: 3.6cqw; }
+  #btnPick:active { transform: translateY(.12em); box-shadow: 0 .06em 0 #6f5420; }
+  #btnPick.on { background: linear-gradient(#fff1c4, #e6c877); outline: .16em solid var(--ivory); }
+  #btnPick.empty { filter: grayscale(.8) brightness(.7); }
+  #btnPick svg { height: 1.5em; width: 1.5em; }
+  #pips { display: flex; gap: .22em; }
+  #pips i { width: .62em; height: .62em; border-radius: 50%; background: var(--ink); opacity: .2; }
+  #pips i.on { opacity: 1; }
+  #btnSnd { width: 11cqw; height: 78%; border-radius: 999px; background: rgba(243,234,211,.14); display: flex; align-items: center; justify-content: center; }
+  #btnSnd svg { width: 5cqw; height: 5cqw; stroke: var(--ivory); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #btnSnd.off .wave { display: none; }
+  #btnSnd:not(.off) .cross { display: none; }
+  #stage { container-type: inline-size; }
+  #bar { gap: 2cqw; } #btnSnd, #bar .tintBtn { flex: none; } #btnPick { flex: 0 1 auto; min-width: 0; padding-left: 3cqw !important; padding-right: 3cqw !important; gap: 1.6cqw !important; }
+  #bar .tintBtn { color: var(--ivory); font-size: 2.9cqw; padding: .4em .9em; }
+  .tintBtn { pointer-events: auto; font: inherit; font-size: 3cqw; white-space: nowrap; color: var(--ivory); border: .12em solid rgba(243,234,211,.45); background: rgba(10,22,20,.55); border-radius: 999px; padding: .5em 1.1em; cursor: pointer; }
+  #title .tintBtn { margin-top: 2.2%; }
+
+  /* 最初の画面 */
+  #title, #result { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  #title h1 { margin: 5.5% 0 0; font-family: HhDecol, serif; font-size: 17cqw; line-height: 1; letter-spacing: .04em; color: var(--ivory); text-shadow: 0 .06em 0 #0a1614, 0 0 .5em rgba(243,234,211,.25); }
+  #title .sp { flex: 1; }
+  #title .catch { font-family: HhDecol, serif; font-size: 5.6cqw; line-height: 1.5; }
+  #title .catch b { color: #f0c860; font-weight: 700; }
+  #title ul { list-style: none; margin: 2.4% 0 0; padding: 0; font-size: 3.3cqw; line-height: 1.75; opacity: .82; }
+  .big { font: inherit; font-size: 5.6cqw; color: var(--ink); border: 0; cursor: pointer; padding: .55em 2.3em; border-radius: 999px; background: linear-gradient(#f6e3a4, #d1a546); box-shadow: 0 .22em 0 #6f5420, inset 0 .12em 0 rgba(255,255,255,.6); margin-top: 3.4%; }
+  .big:active { transform: translateY(.14em); box-shadow: 0 .08em 0 #6f5420; }
+  .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 2cqw; margin: 3% 0 3.4%; }
+  .links a { font-size: 3.1cqw; color: var(--ivory); text-decoration: none; padding: .5em 1.1em; border: .12em solid rgba(243,234,211,.45); border-radius: 999px; background: rgba(10,22,20,.5); }
+
+  /* 結果 */
+  #result { background: rgba(8,18,17,.93); justify-content: safe center; padding: 2% 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: none; }
+  #result, #result * { touch-action: pan-y; }
+  #result > * { flex-shrink: 0; }
+  .gh-support, .gh-support *, .gh-member, .gh-member * { font-family: "Hiragino Maru Gothic ProN", "Yu Gothic", "Noto Sans JP", sans-serif; }   /* 埋めこんだ書体は使う文字しか入っていないので、共通の応援欄はふつうの書体で出す */
+  #resImg { width: 78%; border-radius: 2.4cqw; box-shadow: 0 1cqw 5cqw rgba(0,0,0,.6); background: #14302c; aspect-ratio: 4 / 5; }
+  #pickHead { margin-top: 2%; font-size: 3.8cqw; line-height: 1.2; color: #f6d77a; }
+  #picks { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.4cqw; max-width: 96%; max-height: 36cqw; margin-top: 1.2%; padding: .4cqw; overflow-y: auto; touch-action: pan-y; flex: none; }
+  #picks button { flex: none; width: var(--s); height: var(--s); padding: 0; border: .6cqw solid rgba(243,234,211,.4); border-radius: 2cqw; background: #2b5a50; cursor: pointer; }
+  #picks button[aria-pressed="true"] { border-color: #f6d77a; background: #47806f; box-shadow: 0 0 0 .5cqw rgba(246,215,122,.35); }
+  #picks canvas { display: block; width: 100%; height: 100%; }
+  #result .row { display: flex; gap: 2.4cqw; margin-top: 2.6%; }
+  #result .sub { font: inherit; font-size: 3.6cqw; color: var(--ivory); border: .14em solid rgba(243,234,211,.6); background: rgba(243,234,211,.08); border-radius: 999px; padding: .6em 1.3em; cursor: pointer; }
+  #result .big { margin-top: 2.6%; }
+  #result .links { margin: 2.6% 0 0; }
+  #toast { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); background: var(--ivory); color: var(--ink); font-size: 3.4cqw; padding: .6em 1.2em; border-radius: 999px; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv"></canvas>
+
+  <div id="bar" hidden>
+    <button id="btnPick" aria-label="ピンセット">
+      <svg viewBox="0 0 24 24"><path d="M5 21 L11 3 L12.5 3.6 L8.8 13.5 L15.5 5.2 L16.8 6.2 L6.4 21.6 Z" fill="#2a211c"/></svg>
+      <span id="pickLabel">ピンセット</span><span id="pips"></span>
+    </button>
+    <button id="btnTint" class="tintBtn"></button>
+    <button id="btnSnd" aria-label="音"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="cross" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+  </div>
+
+  <section id="title">
+    <h1>ホネホネ</h1>
+    <div class="sp"></div>
+    <div class="catch">骨を落として、つなげる。<br><b>まちがっても、つながる。</b></div>
+    <ul id="how"></ul>
+    <button class="big" id="btnStart">はじめる</button>
+    <button id="btnTintT" class="tintBtn"></button>
+    <div class="links"><a class="more-games" href="https://gunhana.com/">ほかのゲームも遊ぶ</a></div>
+  </section>
+
+  <section id="result" hidden>
+    <img id="resImg" alt="あなたが組み立てた生き物">
+    <div id="pickHead" hidden>どれを飾る？</div>
+    <div id="picks" hidden></div>
+    <button class="big" id="btnAgain">もう一回</button>
+    <div class="row">
+      <button class="sub" id="btnShare">Xでシェア</button>
+      <button class="sub" id="btnSave">画像を保存</button>
+    </div>
+    <div class="links">
+      <a class="more-games" href="https://gunhana.com/">ほかのゲームも遊ぶ</a>
+      <a class="author-x" href="https://x.com/gunhana_games" target="_blank" rel="noopener">作者のX</a>
+    </div>
+    <div data-gh-support></div>
+    <div id="toast" hidden></div>
+  </section>
+</div>
+<audio id="bgm" src="assets/bgm.mp3" loop preload="auto"></audio>
+
+<script src="font.js?v=10"></script>
+<script src="audio.js?v=1"></script>
+<script src="scenes.js?v=20"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const V = CFG.view, BOX = CFG.box, D2R = Math.PI / 180, TAU = Math.PI * 2;
+const QS = new URLSearchParams(location.search);
+
+/* ---- 書体（font.js に埋めこんである） ---- */
+let fontsReady = Promise.resolve();
+if (typeof FONT_DATA !== 'undefined' && window.FontFace) {
+  fontsReady = Promise.all([['HhDecol', 'decol'], ['HhMaru', 'maru'], ['HhDela', 'dela']].map(([name, key]) =>
+    new FontFace(name, `url(data:font/woff2;base64,${FONT_DATA[key]})`).load().then(f => document.fonts.add(f)).catch(() => {})));
+}
+const F = { decol: s => `700 ${s}px HhDecol, serif`, maru: s => `700 ${s}px HhMaru, sans-serif`, dela: s => `400 ${s}px HhDela, sans-serif` };
+
+/* ---- 乱数（?seed=123 で同じ展開にできる） ---- */
+let rngState = (+QS.get('seed') || 0) >>> 0;
+function rnd() {
+  if (!rngState) return Math.random();
+  rngState = (rngState + 0x6D2B79F5) >>> 0;
+  let t = rngState; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const rr = (a, b) => a + (b - a) * rnd();
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const wrapPi = a => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
+
+/* ---- 音（効果音は audio.js、BGM は assets/bgm.mp3） ---- */
+const AC = window.AudioContext || window.webkitAudioContext;
+let actx = null, master = null, muted = false, simMode = false;
+try { muted = localStorage.getItem('hh-mute') === '1'; } catch (e) {}
+const bufs = {};
+function audioInit() {
+  if (actx || !AC || typeof AUDIO_DATA === 'undefined') return;
+  actx = new AC();
+  master = actx.createGain(); master.gain.value = muted ? 0 : CFG.volume; master.connect(actx.destination);
+  for (const key in AUDIO_DATA) {
+    const bin = atob(AUDIO_DATA[key]), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    actx.decodeAudioData(u8.buffer, b => { bufs[key] = b; }, () => {});
+  }
+}
+function sfx(key, vol = 1, rate = 1, delay = 0) {
+  if (simMode || !actx || !bufs[key]) return;
+  const src = actx.createBufferSource(), g = actx.createGain();
+  src.buffer = bufs[key]; src.playbackRate.value = rate; g.gain.value = vol;
+  src.connect(g); g.connect(master); src.start(actx.currentTime + delay);
+}
+const NOTE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+const note = (i, vol = .7, delay = 0) => sfx('xylo', vol, .5 * Math.pow(2, NOTE[Math.min(i, NOTE.length - 1)] / 12), delay);
+function bgmPlay(on) {
+  const el = $('bgm'); el.volume = CFG.bgmVolume; el.muted = muted;
+  if (on) el.play().catch(() => {}); else el.pause();
+}
+function setMute(m) {
+  muted = m; try { localStorage.setItem('hh-mute', m ? '1' : '0'); } catch (e) {}
+  if (master) master.gain.value = m ? 0 : CFG.volume;
+  $('bgm').muted = m; $('btnSnd').classList.toggle('off', m);
+}
+
+/* ======================================================================
+   骨のデータを、使える形にする
+   ====================================================================== */
+const DEFS = {}, SP = {};
+const SS = 3;   // 骨の絵を作る時の細かさ
+const COL = { line: '#241c18', shade: '#c9b88e', main: '#f3ead3', hole: '#2a211c', tooth: { main: '#fffdf3', shade: '#cfc9b4' } };
+
+function shapePath(c, s, grow, ox, oy) {
+  c.beginPath();
+  if (s.c) { c.arc(s.c[0] + ox, s.c[1] + oy, Math.max(.3, s.c[2] + grow), 0, TAU); return; }
+  const [x1, y1, x2, y2, r1, r2] = s.k, ang = Math.atan2(y2 - y1, x2 - x1);
+  const g1 = grow < 0 ? Math.max(grow, -r1 * .4) : grow, g2 = grow < 0 ? Math.max(grow, -r2 * .4) : grow;
+  c.arc(x1 + ox, y1 + oy, Math.max(.3, r1 + g1), ang + Math.PI / 2, ang + Math.PI * 1.5);
+  c.arc(x2 + ox, y2 + oy, Math.max(.3, r2 + g2), ang - Math.PI / 2, ang + Math.PI / 2);
+  c.closePath();
+}
+// u=下にかさねる（羽根） w=白い物（牙・爪） o=上にかさねる（耳）。この3つは、1つずつ縁をつける
+function paintBone(c, shapes, pal) {
+  const lay = (list, p) => {
+    c.fillStyle = COL.line; for (const s of list) { shapePath(c, s, 2.1, 0, 0); c.fill(); }
+    c.fillStyle = p.shade;  for (const s of list) { shapePath(c, s, 0, 0, 0); c.fill(); }
+    c.fillStyle = p.main;   for (const s of list) { shapePath(c, s, -1.5, -.7, -.9); c.fill(); }
+  };
+  const vis = shapes.filter(s => !s.d && !s.h);
+  for (const s of vis) if (s.u) lay([s], pal);
+  for (const s of vis) if (s.w) lay([s], COL.tooth);
+  lay(vis.filter(s => !s.u && !s.w && !s.o), pal);
+  c.fillStyle = COL.hole; for (const s of shapes) if (s.d) { shapePath(c, s, 0, 0, 0); c.fill(); }
+  for (const s of vis) if (s.o) lay([s], pal);
+}
+function compile() {
+  for (const sp of SPECIES) {
+    SP[sp.id] = sp; sp.defs = {};
+    const k = sp.scale || 1;
+    for (const kid in sp.kinds) {
+      const kd = sp.kinds[kid];
+      const shapes = kd.shapes.map(s => {
+        const o = { v: s.v, h: s.h, d: s.d, u: s.u, w: s.w, o: s.o };
+        if (s.c) o.c = s.c.map(n => n * k);
+        else { o.k = s.k.map(n => n * k); if (o.k.length < 6) o.k[5] = o.k[4]; }
+        return o;
+      });
+      const circles = [];
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      const ext = (x, y, r) => { x0 = Math.min(x0, x - r); y0 = Math.min(y0, y - r); x1 = Math.max(x1, x + r); y1 = Math.max(y1, y + r); };
+      for (const s of shapes) {
+        if (s.c) { if (!s.h) ext(s.c[0], s.c[1], s.c[2]); if (!s.d && !s.v) circles.push({ x: s.c[0], y: s.c[1], r: s.c[2] }); continue; }
+        const [ax, ay, bx, by, r1, r2] = s.k;
+        if (!s.h) { ext(ax, ay, r1); ext(bx, by, r2); }
+        if (s.d || s.v) continue;
+        const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / (Math.min(r1, r2) * 1.15)));
+        for (let i = 0; i <= n; i++) { const t = i / n; circles.push({ x: ax + (bx - ax) * t, y: ay + (by - ay) * t, r: r1 + (r2 - r1) * t }); }
+      }
+      let mass = 0; for (const q of circles) mass += q.r * q.r;
+      const pad = 3.5;
+      const def = { key: sp.id + ':' + kid, sp, kid, name: kd.name, shapes, circles, mass,
+        ends: kd.ends.map(e => ({ x: e[0] * k, y: e[1] * k, dir: e[2] * D2R, base: e[3].slice(0, -1), sign: e[3].slice(-1) })),
+        ox: x0 - pad, oy: y0 - pad, sw: x1 - x0 + pad * 2, sh: y1 - y0 + pad * 2, sprite: null };
+      if (typeof document !== 'undefined') {
+        const mk = pal => { const cv = document.createElement('canvas'); cv.width = Math.ceil(def.sw * SS); cv.height = Math.ceil(def.sh * SS);
+          const c = cv.getContext('2d'); c.scale(SS, SS); c.translate(-def.ox, -def.oy); paintBone(c, shapes, pal); return cv; };
+        def.sprite = mk(COL); def.spriteC = mk(PALETTE[sp.id] || COL);
+      }
+      DEFS[def.key] = def; sp.defs[kid] = def;
+    }
+    sp.list = sp.bones.map(b => sp.defs[b]);
+    // 正しく組んだ姿（見本の絵と、立たせる向きに使う）
+    const g = assemble(sp.list);
+    sp.model = g; sp.poseA = {};
+    for (const b of g.bones) if (!(b.def.kid in sp.poseA)) sp.poseA[b.def.kid] = b.la;
+  }
+}
+
+/* ---- 骨と、骨のかたまり ---- */
+let uid = 0;
+function makeBone(def) {
+  const b = { id: ++uid, def, g: null, lx: 0, ly: 0, la: 0, ends: null };
+  b.ends = def.ends.map(e => ({ id: ++uid, def: e, bone: b, mate: null, ok: false }));
+  return b;
+}
+function newGroup(bones) {
+  const g = { id: ++uid, x: 0, y: 0, a: 0, vx: 0, vy: 0, w: 0, px: 0, py: 0, pa: 0, c: 1, s: 0, pc: 1, ps: 0, bones, age: 0, fresh: false, hit: false,
+    circ: [], wx: null, wy: null, m: 1, I: 1, im: 1, iI: 1, minx: 0, maxx: 0, miny: 0, maxy: 0 };
+  for (const b of bones) b.g = g;
+  recalc(g); return g;
+}
+// 重心・重さ・当たりの丸を作り直す（骨の見た目の場所は変えない）
+function recalc(g) {
+  g.circ.length = 0;
+  let M = 0, cx = 0, cy = 0;
+  for (const b of g.bones) {
+    const c = Math.cos(b.la), s = Math.sin(b.la);
+    for (const q of b.def.circles) {
+      const x = b.lx + c * q.x - s * q.y, y = b.ly + s * q.x + c * q.y, m = q.r * q.r;
+      g.circ.push({ x, y, r: q.r }); M += m; cx += m * x; cy += m * y;
+    }
+  }
+  cx /= M; cy /= M;
+  let I = 0;
+  for (const q of g.circ) { q.x -= cx; q.y -= cy; I += q.r * q.r * (q.r * q.r / 2 + q.x * q.x + q.y * q.y); }
+  for (const b of g.bones) { b.lx -= cx; b.ly -= cy; }
+  const c = Math.cos(g.a), s = Math.sin(g.a);
+  g.x += c * cx - s * cy; g.y += s * cx + c * cy;
+  g.m = M; g.I = I; g.im = 1 / M; g.iI = 1 / I;
+  g.wx = new Float32Array(g.circ.length); g.wy = new Float32Array(g.circ.length);
+  g.c = c; g.s = s;
+}
+// 部位（頭・胴・手・足）が合えば、どの動物の骨でも正しいつなぎ目
+const okPair = (e1, e2) => e1.def.base === e2.def.base && e1.def.sign !== e2.def.sign;
+function roleOf(b) { for (const e of b.def.ends) { if (e.base === 'kubi') return e.sign === '-' ? 'atama' : 'dou'; if (e.sign === '-') return e.base; } return null; }
+// e2 のかたまりを、e1 のかたまりに、決まった角度でくっつける（e1 の側は動かない）
+function weld(e1, e2, ok) {
+  const b1 = e1.bone, b2 = e2.bone, G1 = b1.g, G2 = b2.g;
+  const A = (b1.la + e1.def.dir + Math.PI) - (b2.la + e2.def.dir), ca = Math.cos(A), sa = Math.sin(A);
+  const c1 = Math.cos(b1.la), s1 = Math.sin(b1.la), c2 = Math.cos(b2.la), s2 = Math.sin(b2.la);
+  const p1x = b1.lx + c1 * e1.def.x - s1 * e1.def.y, p1y = b1.ly + s1 * e1.def.x + c1 * e1.def.y;
+  const p2x = b2.lx + c2 * e2.def.x - s2 * e2.def.y, p2y = b2.ly + s2 * e2.def.x + c2 * e2.def.y;
+  for (const b of G2.bones) {
+    const dx = b.lx - p2x, dy = b.ly - p2y;
+    b.lx = p1x + ca * dx - sa * dy; b.ly = p1y + sa * dx + ca * dy; b.la += A; b.g = G1; G1.bones.push(b);
+  }
+  const mt = G1.m + G2.m;
+  G1.vx = (G1.vx * G1.m + G2.vx * G2.m) / mt; G1.vy = (G1.vy * G1.m + G2.vy * G2.m) / mt;
+  G1.w = (G1.w * G1.I + G2.w * G2.I) / (G1.I + G2.I);
+  e1.mate = e2; e2.mate = e1; e1.ok = e2.ok = ok;
+  recalc(G1);
+  return G1;
+}
+// つながりを切ったあと、ばらばらになった分だけ、かたまりを分ける
+function splitGroup(g) {
+  const seen = new Set(), out = [];
+  for (const b0 of g.bones) {
+    if (seen.has(b0)) continue;
+    const comp = [], st = [b0]; seen.add(b0);
+    while (st.length) { const b = st.pop(); comp.push(b); for (const e of b.ends) if (e.mate && !seen.has(e.mate.bone)) { seen.add(e.mate.bone); st.push(e.mate.bone); } }
+    out.push(comp);
+  }
+  if (out.length === 1) return [g];
+  const c = Math.cos(g.a), s = Math.sin(g.a);
+  return out.map(comp => {
+    for (const b of comp) { const x = g.x + c * b.lx - s * b.ly, y = g.y + s * b.lx + c * b.ly; b.lx = x; b.ly = y; b.la += g.a; }
+    const n = newGroup(comp); n.vx = g.vx; n.vy = g.vy; n.w = g.w; n.age = g.age; return n;
+  });
+}
+// 骨の一覧から、正しい相手どうしを順につないで1体にする
+function assemble(list) {
+  const bones = list.map(makeBone), g = newGroup([bones[0]]), rest = bones.slice(1);
+  let moved = true;
+  while (rest.length && moved) {
+    moved = false;
+    outer: for (const pb of g.bones) for (const pe of pb.ends) {
+      if (pe.mate) continue;
+      for (let i = 0; i < rest.length; i++) for (const ce of rest[i].ends) {
+        if (ce.mate || !okPair(pe, ce)) continue;
+        weld(pe, ce, true, newGroup([rest[i]])); rest.splice(i, 1); moved = true; break outer;
+      }
+    }
+  }
+  return g;
+}
+function buildPreset(art) {
+  const bones = [makeBone(DEFS[art.root])], g = newGroup([bones[0]]);
+  for (const [pi, pei, key, cei] of art.add) {
+    const b = makeBone(DEFS[key]); newGroup([b]); bones.push(b);
+    weld(bones[pi].ends[pei], b.ends[cei], okPair(bones[pi].ends[pei], b.ends[cei]));
+  }
+  return g;
+}
+const isDone = g => g.bones.every(b => b.ends.every(e => e.mate && e.ok));
+function wrongEnds(g) { const out = []; for (const b of g.bones) for (const e of b.ends) if (e.mate && !e.ok && e.id < e.mate.id) out.push(e); return out; }
+// 立たせる向き（いちばん重い骨を、正しい姿の向きにする）
+function standAngle(g) {
+  let best = g.bones[0];
+  for (const b of g.bones) if (b.def.mass > best.def.mass) best = b;
+  return (best.def.sp.poseA[best.def.kid] || 0) - best.la;
+}
+function groupBoxHit(g, a) {   // 当たりの丸だけで測った広がり
+  const c = Math.cos(a), s = Math.sin(a); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const q of g.circ) { const x = c * q.x - s * q.y, y = s * q.x + c * q.y; x0 = Math.min(x0, x - q.r); x1 = Math.max(x1, x + q.r); y0 = Math.min(y0, y - q.r); y1 = Math.max(y1, y + q.r); }
+  return { x0, y0, x1, y1 };
+}
+function groupBox(g, a) {        // 見えている形だけで測った広がり（当たり専用の h はふくめない）
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const b of g.bones) {
+    const A = a + b.la, ca = Math.cos(A), sa = Math.sin(A), c = Math.cos(a), s = Math.sin(a), ox = c * b.lx - s * b.ly, oy = s * b.lx + c * b.ly;
+    const add = (px, py, r) => { const x = ox + ca * px - sa * py, y = oy + sa * px + ca * py; r += 2.1; x0 = Math.min(x0, x - r); x1 = Math.max(x1, x + r); y0 = Math.min(y0, y - r); y1 = Math.max(y1, y + r); };
+    for (const q of b.def.shapes) { if (q.h) continue; if (q.c) add(q.c[0], q.c[1], q.c[2]); else { add(q.k[0], q.k[1], q.k[4]); add(q.k[2], q.k[3], q.k[5]); } }
+  }
+  return { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0 };
+}
+
+/* ======================================================================
+   物理（丸の集まりの固まりどうしを、位置で直すやり方）
+   ====================================================================== */
+let groups = [];
+const CT = [], TP = [];   // CT: ふれている丸の組、TP: ふれているかたまりの組
+function substep(h) {
+  const n = groups.length, L = BOX.l, R = BOX.r, FL = BOX.floor;
+  CT.length = 0;
+  for (let gi = 0; gi < n; gi++) {
+    const g = groups[gi];
+    g.px = g.x; g.py = g.y; g.pa = g.a; g.pc = g.c; g.ps = g.s;
+    g.vy += CFG.gravity * h; g.x += g.vx * h; g.y += g.vy * h; g.a += g.w * h;
+    const c = g.c = Math.cos(g.a), s = g.s = Math.sin(g.a);
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    const cs = g.circ, wx = g.wx, wy = g.wy;
+    for (let i = 0; i < cs.length; i++) {
+      const q = cs[i], x = wx[i] = g.x + c * q.x - s * q.y, y = wy[i] = g.y + s * q.x + c * q.y, r = q.r;
+      if (x - r < x0) x0 = x - r; if (x + r > x1) x1 = x + r; if (y - r < y0) y0 = y - r; if (y + r > y1) y1 = y + r;
+      if (x - r < L) CT.push(null, g, 0, i); else if (x + r > R) CT.push(null, g, 1, i);
+      if (y + r > FL) CT.push(null, g, 2, i);
+    }
+    g.minx = x0; g.maxx = x1; g.miny = y0; g.maxy = y1;
+  }
+  for (let i = 0; i < n; i++) {
+    const A = groups[i], ac = A.circ, ax = A.wx, ay = A.wy;
+    for (let j = i + 1; j < n; j++) {
+      const B = groups[j];
+      if (A.maxx < B.minx || B.maxx < A.minx || A.maxy < B.miny || B.maxy < A.miny) continue;
+      const bc = B.circ, bx = B.wx, by = B.wy;
+      let hitAB = false;
+      for (let p = 0; p < ac.length; p++) {
+        const x = ax[p], y = ay[p], r = ac[p].r;
+        if (x + r < B.minx || x - r > B.maxx || y + r < B.miny || y - r > B.maxy) continue;
+        for (let q = 0; q < bc.length; q++) {
+          const dx = bx[q] - x, dy = by[q] - y, rs = r + bc[q].r;
+          if (dx * dx + dy * dy < rs * rs) { CT.push(A, B, p, q); if (!hitAB) { hitAB = true; TP.push(A, B); } }
+        }
+      }
+    }
+  }
+  for (let it = 0; it < 2; it++) for (let k = 0; k < CT.length; k += 4) solve(CT[k], CT[k + 1], CT[k + 2], CT[k + 3], it);
+  const dl = Math.max(0, 1 - CFG.damping * h), da = Math.max(0, 1 - CFG.angDamping * h);
+  for (let gi = 0; gi < n; gi++) {
+    const g = groups[gi];
+    g.vx = (g.x - g.px) / h * dl; g.vy = (g.y - g.py) / h * dl; g.w = (g.a - g.pa) / h * da;
+    const sp = Math.hypot(g.vx, g.vy);
+    if (sp > CFG.maxSpeed) { g.vx *= CFG.maxSpeed / sp; g.vy *= CFG.maxSpeed / sp; }
+    g.w = clamp(g.w, -CFG.maxSpin, CFG.maxSpin);
+    if (g.vy < -CFG.maxRise) g.vy = -CFG.maxRise;      // めりこみを押し戻した勢いで、飛び上がらせない
+  }
+}
+function solve(A, B, i, j) {
+  const qb = B.circ[j], rb = qb.r;
+  let bx = B.x + B.c * qb.x - B.s * qb.y, by = B.y + B.s * qb.x + B.c * qb.y;
+  let nx, ny, pen, ax = 0, ay = 0, ra = 0;
+  if (!A) {
+    if (i === 0) { nx = 1; ny = 0; pen = BOX.l - (bx - rb); }
+    else if (i === 1) { nx = -1; ny = 0; pen = (bx + rb) - BOX.r; }
+    else { nx = 0; ny = -1; pen = (by + rb) - BOX.floor; }
+  } else {
+    const qa = A.circ[i]; ra = qa.r;
+    ax = A.x + A.c * qa.x - A.s * qa.y; ay = A.y + A.s * qa.x + A.c * qa.y;
+    const dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy);
+    pen = ra + rb - d;
+    if (d > 1e-6) { nx = dx / d; ny = dy / d; } else { nx = 0; ny = -1; }
+  }
+  if (pen <= 0) return;
+  if (pen > CFG.maxPush) pen = CFG.maxPush;
+  B.hit = true; if (A) A.hit = true;
+  // めりこみを戻す
+  let rbx = bx - nx * rb - B.x, rby = by - ny * rb - B.y, cb = rbx * ny - rby * nx;
+  let wB = B.im + B.iI * cb * cb, wA = 0, rax = 0, ray = 0, ca = 0;
+  if (A) { rax = ax + nx * ra - A.x; ray = ay + ny * ra - A.y; ca = rax * ny - ray * nx; wA = A.im + A.iI * ca * ca; }
+  const lam = pen / (wA + wB);
+  B.x += nx * lam * B.im; B.y += ny * lam * B.im; B.a += cb * lam * B.iI; B.c = Math.cos(B.a); B.s = Math.sin(B.a);
+  if (A) { A.x -= nx * lam * A.im; A.y -= ny * lam * A.im; A.a -= ca * lam * A.iI; A.c = Math.cos(A.a); A.s = Math.sin(A.a); }
+  // まさつ（この1コマで、ふれている点どうしが横にずれた分を、戻せるだけ戻す）
+  const tx = -ny, ty = nx;
+  const lbx = qb.x - (B.c * nx + B.s * ny) * rb, lby = qb.y - (-B.s * nx + B.c * ny) * rb;     // B の中での、ふれている点
+  const pbx = B.x + B.c * lbx - B.s * lby, pby = B.y + B.s * lbx + B.c * lby;
+  let rel = (pbx - (B.px + B.pc * lbx - B.ps * lby)) * tx + (pby - (B.py + B.ps * lbx + B.pc * lby)) * ty;
+  rbx = pbx - B.x; rby = pby - B.y;
+  const cbt = rbx * ty - rby * tx; let wBt = B.im + B.iI * cbt * cbt, wAt = 0, cat = 0;
+  if (A) {
+    const qa = A.circ[i];
+    const lax = qa.x + (A.c * nx + A.s * ny) * ra, lay = qa.y + (-A.s * nx + A.c * ny) * ra;
+    const pax = A.x + A.c * lax - A.s * lay, pay = A.y + A.s * lax + A.c * lay;
+    rel -= (pax - (A.px + A.pc * lax - A.ps * lay)) * tx + (pay - (A.py + A.ps * lax + A.pc * lay)) * ty;
+    rax = pax - A.x; ray = pay - A.y; cat = rax * ty - ray * tx; wAt = A.im + A.iI * cat * cat;
+  }
+  if (rel > -1e-7 && rel < 1e-7) return;
+  const maxT = CFG.friction * lam;
+  const lt = clamp(-rel / (wAt + wBt), -maxT, maxT);
+  B.x += tx * lt * B.im; B.y += ty * lt * B.im; B.a += cbt * lt * B.iI; B.c = Math.cos(B.a); B.s = Math.sin(B.a);
+  if (A) { A.x -= tx * lt * A.im; A.y -= ty * lt * A.im; A.a -= cat * lt * A.iI; A.c = Math.cos(A.a); A.s = Math.sin(A.a); }
+}
+// かたまり g を (x, y, a) に置いた時、ほかの物や壁にどれだけめりこむか（いちばん深い所）
+function overlapAt(g, x, y, a, skip) {
+  const c = Math.cos(a), s = Math.sin(a); let worst = 0;
+  for (const q of g.circ) {
+    const qx = x + c * q.x - s * q.y, qy = y + s * q.x + c * q.y;
+    worst = Math.max(worst, BOX.l - (qx - q.r), (qx + q.r) - BOX.r, (qy + q.r) - BOX.floor);
+    for (const o of groups) { if (o === g || o === skip) continue;
+      if (qx + q.r < o.minx || qx - q.r > o.maxx || qy + q.r < o.miny || qy - q.r > o.maxy) continue;
+      for (let i = 0; i < o.circ.length; i++) { const d = q.r + o.circ[i].r - Math.hypot(o.wx[i] - qx, o.wy[i] - qy); if (d > worst) worst = d; } }
+  }
+  return worst;
+}
+function physics(dt) { TP.length = 0; const h = dt / CFG.substeps; for (let s = 0; s < CFG.substeps; s++) substep(h); }
+const endPos = (e, g) => { const b = e.bone, c = Math.cos(g.a + b.la), s = Math.sin(g.a + b.la), ox = b.lx + Math.cos(b.la) * e.def.x - Math.sin(b.la) * e.def.y, oy = b.ly + Math.sin(b.la) * e.def.x + Math.cos(b.la) * e.def.y;
+  return { x: g.x + g.c * ox - g.s * oy, y: g.y + g.s * ox + g.c * oy, d: g.a + b.la + e.def.dir }; };
+
+/* ======================================================================
+   ゲーム
+   ====================================================================== */
+let S = null;            // 今のゲームの状態
+let mode = 'title';      // title / play / pick / over / result
+const fx = [], anims = [];
+let shake = 0, hitstop = 0, flash = 0;
+const banned = new Map();   // はがした端どうしは、いちど離れるまで、はまらない
+
+function newGame() {
+  groups = []; fx.length = 0; anims.length = 0; banned.clear(); shake = hitstop = flash = 0;
+  S = { score: 0, combo: 0, done: 0, doneList: [], drops: 0, time: 0, spIdx: 0, queue: [], held: null, heldX: V.w / 2, aimX: V.w / 2, heldA: 0, holdT: 0, spawnT: 0.15,
+    doneGroups: [], snapCool: 0, twCharge: 0, lineY: BOX.line, danger: 0, tweezers: CFG.tweezers.start, joints: 0, wrongs: 0, overT: 0, guide: 0 };
+  refill();
+  updateBar();
+}
+const defRole = d => { for (const e of d.ends) { if (e.base === 'kubi') return e.sign === '-' ? 'atama' : 'dou'; if (e.sign === '-') return e.base; } return null; };
+// 1本ごとのくじ引き。決まった順番や組はない。ただし、長く出ていない部位ほど出やすく、続いた部位ほど出にくい
+const ROLE_P = { atama: 1 / 6, dou: 1 / 6, te: 1 / 3, ashi: 1 / 3 };
+function drawRole() {
+  const L = S.luck, K = CFG.luck, w = {}; let sum = 0;
+  for (const r in ROLE_P) {
+    w[r] = ROLE_P[r] * Math.exp(K.even * L.lack[r]);
+    if (r === 'atama' || r === 'dou') { w[r] *= 1 + Math.max(0, L.gap[r] - K.wait) * K.push; if (L.run[0] === r && L.run[1] >= 2) w[r] = 0; }
+    sum += w[r];
+  }
+  let x = rnd() * sum, hit = null;
+  for (const r in ROLE_P) if (w[r] > 0) { hit = r; x -= w[r]; if (x <= 0) break; }
+  for (const r in ROLE_P) { L.lack[r] = L.lack[r] * K.forget + ROLE_P[r] - (r === hit ? 1 : 0); L.gap[r] = r === hit ? 0 : L.gap[r] + 1; }
+  L.run = L.run[0] === hit ? [hit, L.run[1] + 1] : [hit, 1];
+  return hit;
+}
+function refill() {
+  if (!S.luck) S.luck = { lack: { atama: 0, dou: 0, te: 0, ashi: 0 }, gap: { atama: 0, dou: 0, te: 0, ashi: 0 }, run: ['', 0] };
+  while (S.queue.length < 3) {
+    const role = drawRole(), cand = SPECIES.flatMap(sp => sp.list).filter(d => defRole(d) === role);
+    S.queue.push({ def: cand[Math.floor(rnd() * cand.length)] });
+  }
+}
+const lvl = o => o.perDone > 0 ? Math.min(o.max, o.start + o.perDone * S.done) : Math.max(o.min, o.start + o.perDone * S.done);
+function spawn() {
+  const item = S.queue.shift(); refill();
+  const g = item.group || newGroup([makeBone(item.def)]);
+  if (!item.group) S.heldA = rr(0, TAU);
+  S.held = g; S.holdT = 0;
+}
+function heldExt() {   // 今の角度での、左右の広がり
+  const g = S.held, c = Math.cos(S.heldA), s = Math.sin(S.heldA); let lo = 0, hi = 0;
+  for (const q of g.circ) { const x = c * q.x - s * q.y; lo = Math.min(lo, x - q.r); hi = Math.max(hi, x + q.r); }
+  return [lo, hi];
+}
+function drop() {
+  const g = S.held; if (!g) return;
+  g.x = S.heldX; g.y = CFG.dropY; g.a = S.heldA; g.vx = g.vy = g.w = 0; g.c = Math.cos(g.a); g.s = Math.sin(g.a);
+  g.age = 0; g.fresh = true; g.hit = false;
+  groups.push(g); S.held = null; S.spawnT = CFG.dropDelay; S.drops++;
+  // ピンセットは、落とした回数でも少しずつもどる
+  if (S.tweezers < CFG.tweezers.max && ++S.twCharge >= CFG.tweezers.perDrops) { S.twCharge = 0; S.tweezers++; updateBar(); }
+}
+function trySnap() {
+  if (S.snapCool > 0) return;
+  const ends = [];
+  for (const g of groups) for (const b of g.bones) for (const e of b.ends) if (!e.mate) { const p = endPos(e, g); p.e = e; p.g = g; ends.push(p); }
+  // ふれているかたまりの組（正しい相手は、骨どうしがふれるだけではまる）
+  const touch = new Set(); for (let k = 0; k < TP.length; k += 2) { const a = TP[k].id, b = TP[k + 1].id; touch.add(a < b ? a + '_' + b : b + '_' + a); }
+  let best = null, bd = 1e9;
+  for (let i = 0; i < ends.length; i++) for (let j = i + 1; j < ends.length; j++) {
+    const a = ends[i], b = ends[j]; if (a.g === b.g) continue;
+    const d = Math.hypot(a.x - b.x, a.y - b.y), ok = okPair(a.e, b.e);
+    const key = a.e.id < b.e.id ? a.e.id + '_' + b.e.id : b.e.id + '_' + a.e.id;
+    if (ok) {
+      if (d > CFG.snapOk && !(d < CFG.snapTouch && touch.has(a.g.id < b.g.id ? a.g.id + '_' + b.g.id : b.g.id + '_' + a.g.id))) continue;
+    } else {
+      if (d > CFG.snapNg) { if (d > CFG.snapNg * 3 && banned.has(key)) banned.delete(key); continue; }
+      if (banned.has(key)) continue;
+      if (a.g.age > CFG.wrongSec && b.g.age > CFG.wrongSec) continue;   // 落ちついた骨どうしは、勝手にまちがってはまらない
+      if (Math.cos(a.d - b.d) > CFG.snapDotNg) continue;
+    }
+    const sc = d - (ok ? 1000 : 0);
+    if (sc < bd) { bd = sc; best = [a, b, ok]; }
+  }
+  if (best) { doSnap(best[0], best[1], best[2]); S.snapCool = CFG.snapGap; }
+}
+function doSnap(a, b, ok) {
+  // 重い方を動かさない。軽い方を、つなぎ目のまわりで、決まった角度まで回してから合わせる
+  let e1 = a.e, e2 = b.e, G1 = a.g, G2 = b.g, P = a;
+  if (G2.m > G1.m) { e1 = b.e; e2 = a.e; G1 = b.g; G2 = a.g; P = b; }
+  groups.splice(groups.indexOf(G2), 1);
+  const olds = new Map();    // はめる前の、骨ごとの見た目の位置（あとで、なめらかにつなぐため）
+  for (const G of [G1, G2]) { const gc = Math.cos(G.a), gs = Math.sin(G.a); for (const b of G.bones) olds.set(b, { x: G.x + gc * b.lx - gs * b.ly, y: G.y + gs * b.lx + gc * b.ly, a: G.a + b.la }); }
+  const g = weld(e1, e2, ok);
+  g.vx = g.vy = 0; g.w *= .2;       // はまったら、いったん止まる（ピタッ）
+  // 回してはめた結果、ほかの骨に深くめりこんだら、めりこまない所まで持ち上げる（ぽんと浮いて、落ちなおす）
+  { const bx = groupBoxHit(g, g.a);        // 先に、左右の壁の内がわへ寄せる
+    if (g.x + bx.x0 < BOX.l) g.x = BOX.l - bx.x0 + .5; else if (g.x + bx.x1 > BOX.r) g.x = BOX.r - bx.x1 - .5;
+    if (g.y + bx.y1 > BOX.floor) g.y = BOX.floor - bx.y1 - .5;
+    // めりこんでいたら、いちばん近い（上か横の）あいている所へ少しだけずらす。遠くへは飛ばさない（あとは物理でおしだされる）
+    let fx = 0, fy = 0, fo = overlapAt(g, g.x, g.y, g.a);
+    for (let r = 4; r <= 32 && fo > 3.5; r += 4) for (let k = 0; k < 15 && fo > 3.5; k++) {
+      const an = Math.PI + k / 14 * Math.PI, dx = r * Math.cos(an), dy = r * Math.sin(an), o = overlapAt(g, g.x + dx, g.y + dy, g.a);
+      if (o < fo) { fo = o; fx = dx; fy = dy; }
+    }
+    S.lifts = S.lifts || []; const moved = Math.hypot(fx, fy); if (moved) S.lifts.push(moved);
+    if (moved) { g.x += fx; g.y += fy; g.vx *= .3; g.vy = Math.min(g.vy * .3, 0); g.age = Math.min(g.age, CFG.freshSec * .5); } else g.age = Math.max(g.age, CFG.freshSec * .6); }
+  for (const [b, o] of olds) b.anim = { x: o.x, y: o.y, a: o.a, t0: S.time };
+  const big = g.bones.length;
+  if (ok) {
+    S.combo = Math.min(CFG.score.comboMax, S.combo + 1); S.joints++;
+    const pt = Math.round(CFG.score.joint * big * S.combo * CFG.score.hintRate); S.score += pt;
+    sfx('click', .9, rr(.95, 1.05)); note(S.combo - 1, .6, .02);
+    fx.push({ k: 'ring', x: P.x, y: P.y, t: 0, T: .4, col: '#f6d77a' }, { k: 'txt', x: P.x, y: P.y - 14, t: 0, T: .9, s: '+' + pt, col: '#f6d77a' });
+    for (let i = 0; i < 7; i++) { const an = rr(0, TAU), v = rr(60, 190); fx.push({ k: 'p', x: P.x, y: P.y, vx: Math.cos(an) * v, vy: Math.sin(an) * v - 60, t: 0, T: rr(.3, .55), col: '#f6d77a', r: rr(1.5, 3) }); }
+    hitstop = .05;
+    if (isDone(g)) complete(g);
+  } else {
+    S.combo = 0; S.wrongs++;
+    sfx('crack', .8, rr(.9, 1.1));
+    shake = Math.max(shake, 5);
+    fx.push({ k: 'ring', x: P.x, y: P.y, t: 0, T: .3, col: '#b9ada0' });
+    for (let i = 0; i < 6; i++) { const an = rr(0, TAU), v = rr(30, 110); fx.push({ k: 'p', x: P.x, y: P.y, vx: Math.cos(an) * v, vy: Math.sin(an) * v, t: 0, T: rr(.35, .6), col: '#8f8778', r: rr(2, 4.5) }); }
+    e1.bornT = e2.bornT = S.time;
+  }
+}
+function complete(g) {
+  groups.splice(groups.indexOf(g), 1);
+  const sps = new Set(g.bones.map(b => b.def.sp)), body = g.bones.find(b => roleOf(b) === 'dou'), sp = (body || g.bones[0]).def.sp, same = sps.size === 1;
+  const pt = Math.round((CFG.score.done + CFG.score.doneBone * g.bones.length * (1 + S.done)) * (same ? CFG.score.sameMul : CFG.score.mixRate));
+  S.score += pt; S.done++; S.doneList.push(sp.id);
+  S.doneGroups.push(g);
+  const od = oddness(g); if (!S.keep || od >= S.keepOdd) { S.keep = g; S.keepOdd = od; }
+  S.tweezers = Math.min(CFG.tweezers.max, S.tweezers + CFG.tweezers.perDone);
+  const ta = standAngle(g);
+  anims.push({ g, t: 0, x0: g.x, y0: g.y, a0: g.a, a1: g.a + wrapPi(ta - g.a), pt });
+  hitstop = same ? .24 : .16; flash = same ? 1.7 : 1; shake = Math.max(shake, same ? 15 : 9);
+  sfx('rattle', .8); for (let i = 0; i < 6; i++) note([0, 2, 3, 5, 7, 10][i], .65, .1 + i * .075);
+  if (same) { sfx('rattle', .6, 1.3, .25); for (let i = 0; i < 5; i++) note([7, 8, 9, 10, 10][i], .6, .6 + i * .07); }
+  updateBar();
+}
+// ピンセット：さわった骨のかたまりの、まちがったつなぎ目を全部はずして、さわった骨の側を手にもどす
+function pluck(bone) {
+  if (S.tweezers <= 0) return;
+  const g = bone.g, wr = wrongEnds(g);
+  for (const e of wr) { const m = e.mate; banned.set(e.id + '_' + m.id, 1); e.mate = m.mate = null; e.ok = m.ok = false; }
+  groups.splice(groups.indexOf(g), 1);
+  const parts = splitGroup(g);
+  const mine = bone.g;
+  for (const p of parts) if (p !== mine) { p.vx += rr(-60, 60); p.vy -= rr(40, 120); p.w += rr(-1.5, 1.5); groups.push(p); }
+  if (S.held) S.queue.unshift({ group: S.held });
+  const pos = { x: mine.x, y: mine.y };
+  S.heldA = mine.a; S.held = mine; S.holdT = 0; S.aimX = S.heldX = clamp(mine.x, BOX.l + 10, BOX.r - 10);
+  S.liftFrom = { x: pos.x, y: pos.y, t: 0 };
+  S.tweezers--; S.combo = 0;
+  sfx('pop', .9); fx.push({ k: 'ring', x: pos.x, y: pos.y, t: 0, T: .35, col: '#f3ead3' });
+  updateBar();
+}
+function boneAt(x, y) {
+  let best = null, bd = 16;
+  for (const g of groups) for (const b of g.bones) {
+    const a = g.a + b.la, c = Math.cos(a), s = Math.sin(a), ox = g.x + g.c * b.lx - g.s * b.ly, oy = g.y + g.s * b.lx + g.c * b.ly;
+    for (const q of b.def.circles) { const d = Math.hypot(ox + c * q.x - s * q.y - x, oy + s * q.x + c * q.y - y) - q.r; if (d < bd) { bd = d; best = b; } }
+  }
+  return best;
+}
+function tick(dt) {
+  if (mode === 'parade') { S.paradeT += dt; if (S.paradeT >= S.paradeDur) finishParade(); return; }
+  if (mode === 'pick') { S.guide += dt; return; }
+  if (mode !== 'play' && mode !== 'over') return;
+  for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.t += dt; if (f.k === 'p') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 500 * dt; } if (f.t >= f.T) fx.splice(i, 1); }
+  for (let i = anims.length - 1; i >= 0; i--) { anims[i].t += dt; if (anims[i].t > 2.1) anims.splice(i, 1); }
+  shake = Math.max(0, shake - dt * 30); flash = Math.max(0, flash - dt * 3.2);
+  if (hitstop > 0) { hitstop -= dt; return; }
+  S.time += dt; S.snapCool -= dt;
+  S.lineY += (BOX.line + Math.min(CFG.line.max, CFG.line.perDone * S.done) - S.lineY) * Math.min(1, dt * 2.5);
+  if (mode === 'play') {
+    if (!S.held) { S.spawnT -= dt; if (S.spawnT <= 0) spawn(); }
+    else {
+      S.holdT += dt; S.heldA += lvl(CFG.rotSpeed) * D2R * dt;
+      const [lo, hi] = heldExt();
+      S.aimX = clamp(S.aimX, BOX.l - lo + 1, BOX.r - hi - 1);
+      S.heldX += (S.aimX - S.heldX) * Math.min(1, dt * 28);
+      if (S.liftFrom) { S.liftFrom.t += dt * 4.5; if (S.liftFrom.t >= 1) S.liftFrom = null; }
+      if (S.holdT >= lvl(CFG.holdSec)) drop();
+    }
+  }
+  physics(dt);
+  let over = false;
+  for (const g of groups) {
+    g.age += dt;
+    if (g.fresh && g.hit) { g.fresh = false; sfx('knock' + (1 + Math.floor(rnd() * 3)), clamp(g.m / 900, .35, 1), rr(.85, 1.15)); }
+    if (g.age > CFG.freshSec && g.miny < S.lineY) over = true;
+  }
+  if (mode === 'play') {
+    trySnap();
+    const was = S.danger;
+    S.danger = over ? S.danger + dt : Math.max(0, S.danger - dt * 1.5);
+    if (over && Math.floor(S.danger / .55) !== Math.floor(was / .55)) sfx('tick', .7, .8);
+    if (S.danger >= CFG.overflowSec) gameOver();
+  } else {
+    S.overT += dt;
+    if (S.overT > 1.25 && !simMode) showResult();
+  }
+}
+function gameOver() {
+  mode = 'over'; S.overT = 0; shake = 14;
+  if (S.held) S.held = null;
+  sfx('fall', .9);
+  for (const g of groups) { g.vx += rr(-120, 120); g.vy -= rr(60, 220); g.w += rr(-2, 2); }
+  bgmPlay(false);
+}
+// 結果に立たせる生き物：「おかしさ」がいちばん大きい物（完成させた合体生き物か、箱に残ったかたまり）
+const oddness = g => (new Set(g.bones.map(b => b.def.sp)).size - 1) * 3 + wrongEnds(g).length * 3 + g.bones.length * .5;
+function pickHero() {
+  let best = S.keep || null, bs = best ? S.keepOdd : -1;
+  for (const g of groups) { const v = oddness(g); if (v > bs) { bs = v; best = g; } }
+  return best;
+}
+// 名前と説明。頭・手・足は端が1つしかないので、かたまりは「胴のまわりに骨がついた物」か「骨2本の組」のどちらかになる
+const partOf = b => PARTS[b.def.sp.id][roleOf(b)], fullPart = b => b.def.sp.name + 'の' + partOf(b);
+const SLOT = { kubi: 'atama', te: 'te', ashi: 'ashi' };
+const kana = s => KANA.reduce((t, [a, b]) => t.split(a).join(b), s);
+// name=図鑑風の名前  read=その意味  desc=名札の下の行（read をふくむ）
+function naming(w, args, rest, wrong) {
+  const k = v => Array.isArray(v) ? v.map(k) : typeof v === 'string' ? kana(v) : v, read = w.read(...args);
+  return { name: w.name(...args.map(k)), read, desc: [read, rest].filter(Boolean), wrong };
+}
+function describe(g) {
+  const wrong = wrongEnds(g).length, dous = g.bones.filter(b => roleOf(b) === 'dou');
+  if (g.bones.length === 1) return { name: WORDS.only(g.bones[0].def.sp.name, kana(partOf(g.bones[0]))), desc: [WORDS.onlyDesc], wrong };
+  const count = () => ['atama', 'te', 'ashi'].map(r => [r, g.bones.filter(b => roleOf(b) === r).length]).filter(q => q[1]).map(([r, k]) => PARTS.hito[r] + k + '本').join('・');
+  if (!dous.length) {
+    const [p, q] = [...g.bones].sort((a, b) => b.def.mass - a.def.mass);   // 絵で下に立つ、重いほうが主役
+    return naming(WORDS.pair, [p.def.sp === q.def.sp ? partOf(q) : fullPart(q), p.def.sp.name, partOf(p)], WORDS.lack([PARTS.hito.dou]), wrong);
+  }
+  if (dous.length > 1) return naming(WORDS.bodies, [dous.length, [...new Set(dous.map(b => b.def.sp.name))]], count(), wrong);
+  // 胴が1つ：胴の動物を主役にして、ついている物を場所ごとに見る
+  const body = dous[0], sp = body.def.sp, W = PARTS[sp.id], at = { atama: [], te: [], ashi: [] }, lack = [];
+  for (const r in at) {
+    const ends = body.ends.filter(e => SLOT[e.def.base] === r); at[r] = ends.filter(e => e.mate).map(e => e.mate.bone);
+    const no = ends.length - at[r].length; if (no) lack.push(no === ends.length ? W[r] : W.one[r] === W[r] ? W[r] + '1本' : W.one[r]);
+  }
+  const what = b => b.def.sp === sp ? partOf(b) : fullPart(b);
+  const odd = [], alien = { te: [], ashi: [] };
+  for (const r in at) {
+    const bad = at[r].filter(b => roleOf(b) !== r), kinds = [...new Set(bad.map(what))];
+    for (const k of kinds) { const n = bad.filter(b => what(b) === k).length; odd.push({ n, args: [r === 'atama' ? W.atama : (n > 1 ? W.both : W.one)[r], k, sp.name], r }); }
+    if (r !== 'atama') alien[r] = [...new Set(at[r].filter(b => roleOf(b) === r && b.def.sp !== sp).map(what))];
+  }
+  const head = at.atama[0], headAlien = head && roleOf(head) === 'atama' && head.def.sp !== sp, limbs = alien.te.concat(alien.ashi);
+  const pure = !odd.length && !headAlien && !limbs.length;
+  if (pure) return lack.length ? { name: WORDS.short(sp.name), desc: [WORDS.lack(lack)], wrong } : { name: WORDS.pure(sp.name), desc: [WORDS.pureDesc], wrong };
+  // 名前は、いちばん目立つ所で決める：頭が別の部分 ＞ 手足が別の部分 ＞ 頭が別の動物 ＞ 手足が別の動物
+  odd.sort((a, b) => (b.r === 'atama') - (a.r === 'atama') || b.n - a.n);
+  const [w, args] = odd.length ? [WORDS.became, odd[0].args] : headAlien ? [WORDS.headOf, [head.def.sp.name, sp.name]] : [WORDS.having, [limbs.slice(0, 2).map((s, i, a) => i && s.split('の')[0] === a[0].split('の')[0] ? s.split('の')[1] : s), sp.name]];
+  // 意味の次の行は、足りない部分。ぜんぶそろっていれば、どこに何がついているか
+  const line = Object.keys(at).filter(r => at[r].length && !(w === WORDS.headOf && r === 'atama')).map(r => WORDS.slotIs(W[r], [...new Set(at[r].map(b => at[r].every(x => roleOf(x) === r) ? b.def.sp.name : fullPart(b)))].join('と'))).join('・');
+  return naming(w, args, lack.length ? WORDS.lack(lack) : line, wrong);
+}
+
+/* ======================================================================
+   絵
+   ====================================================================== */
+const cv = $('cv'), ctx = cv.getContext('2d');
+let scale = 1, bgCache = null;
+function resize() {
+  const vw = window.innerWidth, vh = window.innerHeight, w = Math.min(vw, vh * V.w / V.h), h = w * V.h / V.w;
+  const st = $('stage'); st.style.width = w + 'px'; st.style.height = h + 'px';
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); scale = cv.width / V.w; bgCache = null;
+}
+function rrect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function drawWall(c, w, h) {
+  const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1b3d38'); g.addColorStop(1, '#0d211f');
+  c.fillStyle = g; c.fillRect(0, 0, w, h);
+  c.save(); c.globalAlpha = .05; c.strokeStyle = '#f3ead3'; c.lineWidth = 1;   // 壁紙のひし形
+  const st = w / 9.75;
+  for (let i = -20; i < 30; i++) { c.beginPath(); c.moveTo(i * st, 0); c.lineTo(i * st + h * .6, h); c.stroke(); c.beginPath(); c.moveTo(i * st, 0); c.lineTo(i * st - h * .6, h); c.stroke(); }
+  c.restore();
+}
+function drawBg() {
+  if (!bgCache) {
+    bgCache = document.createElement('canvas'); bgCache.width = cv.width; bgCache.height = cv.height;
+    const c = bgCache.getContext('2d'); c.scale(scale, scale);
+    drawWall(c, V.w, V.h);
+    // 箱（木の枠と、中のフェルト）
+    const L = BOX.l, R = BOX.r, FL = BOX.floor, top = BOX.line - 34, T = 11;
+    let g = c.createLinearGradient(0, top, 0, FL); g.addColorStop(0, '#11302b'); g.addColorStop(1, '#0a1d1a');
+    c.fillStyle = g; c.fillRect(L, top, R - L, FL - top);
+    c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(L, top, 7, FL - top); c.fillRect(L, FL - 9, R - L, 9);
+    const wood = (x, y, w, h) => { const wg = c.createLinearGradient(x, y, x + (w < h ? w : 0), y + (w < h ? 0 : h)); wg.addColorStop(0, '#8d5f33'); wg.addColorStop(.5, '#6e4625'); wg.addColorStop(1, '#4d2f18'); c.fillStyle = wg; c.fillRect(x, y, w, h); };
+    wood(L - T, top - 4, T, FL - top + 4 + T); wood(R, top - 4, T, FL - top + 4 + T); wood(L - T, FL, R - L + T * 2, T);
+    c.fillStyle = '#c9a24a'; for (const [x, y] of [[L - T / 2, top + 4], [R + T / 2, top + 4], [L - T / 2, FL + T / 2], [R + T / 2, FL + T / 2]]) { c.beginPath(); c.arc(x, y, 2.6, 0, TAU); c.fill(); }
+    c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(0, FL + T, V.w, V.h - FL - T);
+  }
+  ctx.drawImage(bgCache, 0, 0, bgCache.width, bgCache.height, 0, 0, V.w, V.h);
+}
+function drawBandage(c, x, y, a, sc) {
+  c.save(); c.translate(x, y); c.rotate(a); c.scale(sc, sc);
+  for (const r of [-.62, .62]) {
+    c.save(); c.rotate(r); rrect(c, -9.5, -3.6, 19, 7.2, 3.2);
+    c.fillStyle = '#2a211c'; c.fill(); rrect(c, -8.3, -2.5, 16.6, 5, 2.2); c.fillStyle = '#e7b98a'; c.fill(); c.restore();
+  }
+  c.fillStyle = '#f6dcb8'; c.beginPath(); c.arc(0, 0, 3, 0, TAU); c.fill();
+  c.restore();
+}
+function drawGroup(c, g, x, y, a, sc, hl) {
+  c.save(); c.translate(x, y); c.rotate(a); if (sc !== 1) c.scale(sc, sc);
+  for (const b of g.bones) {
+    const d = b.def; let lx = b.lx, ly = b.ly, la = b.la;
+    if (b.anim && S && x === g.x && y === g.y && sc === 1) {
+      const k = (S.time - b.anim.t0) / .14;
+      if (k >= 1) b.anim = null;
+      else {
+        const e = ease(Math.max(0, k)), cg = Math.cos(g.a), sg = Math.sin(g.a), wx = g.x + cg * lx - sg * ly, wy = g.y + sg * lx + cg * ly, wa = g.a + la;
+        const bx = b.anim.x + (wx - b.anim.x) * e, by = b.anim.y + (wy - b.anim.y) * e, ba = b.anim.a + wrapPi(wa - b.anim.a) * e, dx = bx - g.x, dy = by - g.y;
+        lx = cg * dx + sg * dy; ly = -sg * dx + cg * dy; la = ba - g.a;
+      }
+    }
+    c.save(); c.translate(lx, ly); c.rotate(la); c.drawImage(tint ? d.spriteC : d.sprite, d.ox, d.oy, d.sw, d.sh); c.restore();
+  }
+  for (const b of g.bones) for (const e of b.ends) if (e.mate && !e.ok && e.id < e.mate.id) {
+    const cb = Math.cos(b.la), sb = Math.sin(b.la), born = e.bornT != null && S ? Math.min(1, (S.time - e.bornT) * 6) : 1;
+    const pop = born < 1 ? 1 + (1 - born) * .9 : 1 + (hl ? Math.sin(hl * 7) * .14 + .1 : 0);
+    drawBandage(c, b.lx + cb * e.def.x - sb * e.def.y, b.ly + sb * e.def.x + cb * e.def.y, b.la + e.def.dir, pop);
+  }
+  c.restore();
+}
+function fitGroup(c, g, a, cx, cy, w, h, maxSc) {   // 枠に入る大きさで、まん中に描く
+  const bx = groupBox(g, a), sc = Math.min(maxSc || 9, w / bx.w, h / bx.h);
+  drawGroup(c, g, cx - (bx.x0 + bx.x1) / 2 * sc, cy - (bx.y0 + bx.y1) / 2 * sc, a, sc);
+  return sc;
+}
+function card(c, x, y, w, h) {
+  rrect(c, x, y + 2, w, h, 7); c.fillStyle = 'rgba(0,0,0,.35)'; c.fill();
+  rrect(c, x, y, w, h, 7); c.fillStyle = '#efe4c6'; c.fill();
+  rrect(c, x + 2.5, y + 2.5, w - 5, h - 5, 5); c.strokeStyle = 'rgba(111,84,32,.45)'; c.lineWidth = 1; c.stroke();
+}
+const ease = t => 1 - Math.pow(1 - t, 3);
+const easeBack = t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+let titleArt = null, titleT = 0;
+let tint = true; try { tint = localStorage.getItem('hh-tint') !== '0'; } catch (e) {}
+function render() {
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  if (mode === 'title') { renderTitle(); return; }
+  if (mode === 'parade') { renderParade(); return; }
+  const sx = shake ? (Math.random() - .5) * shake : 0, sy = shake ? (Math.random() - .5) * shake * .6 : 0;
+  ctx.save(); ctx.translate(sx, sy);
+  drawBg();
+  const c = ctx, L = BOX.l, R = BOX.r;
+  // あふれ線
+  const dz = S.danger / CFG.overflowSec, pulse = dz > 0 ? .5 + .5 * Math.sin(S.time * (8 + dz * 14)) : 0;
+  c.save(); c.setLineDash([7, 6]); c.lineWidth = 2 + dz * 2;
+  c.strokeStyle = dz > 0 ? `rgba(${230 + 25 * pulse},${90 - 40 * dz},${60},${.6 + .4 * pulse})` : 'rgba(201,162,74,.5)';
+  c.beginPath(); c.moveTo(L, S.lineY); c.lineTo(R, S.lineY); c.stroke(); c.restore();
+  if (S.lineY > BOX.line + 1) { c.fillStyle = 'rgba(4,10,9,.5)'; c.fillRect(L, BOX.line - 34, R - L, S.lineY - BOX.line + 34); }
+  if (dz > 0) { c.fillStyle = `rgba(220,60,40,${.10 * dz + .08 * dz * pulse})`; c.fillRect(L, S.lineY - 34, R - L, BOX.floor - S.lineY + 34); }
+  // 落ちる場所の目印
+  if (S.held && mode !== 'over') {
+    c.save(); c.setLineDash([2, 7]); c.strokeStyle = 'rgba(243,234,211,.28)'; c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(S.heldX, CFG.dropY); c.lineTo(S.heldX, BOX.floor); c.stroke(); c.restore();
+  }
+  const hl = mode === 'pick' ? S.guide + 1 : 0;
+  for (const g of groups) drawGroup(c, g, g.x, g.y, g.a, 1, hl);
+  if (S.held && mode === 'play') drawHints(c);
+  if (mode === 'pick') { c.fillStyle = 'rgba(6,14,13,.35)'; c.fillRect(0, 0, V.w, BOX.line - 34); }
+  // 持っている骨（ひもでつるす。時間が近づくと、ふるえる）
+  if (S.held && mode !== 'over') {
+    const lim = lvl(CFG.holdSec), left = lim - S.holdT, tr = left < 2 ? (2 - left) * 1.6 : 0;
+    let hx = S.heldX + (tr ? (Math.random() - .5) * tr : 0), hy = CFG.dropY;
+    if (S.liftFrom) { const t = ease(S.liftFrom.t); hx = S.liftFrom.x + (hx - S.liftFrom.x) * t; hy = S.liftFrom.y + (hy - S.liftFrom.y) * t; }
+    c.strokeStyle = left < 2 ? '#e58a5a' : 'rgba(243,234,211,.55)'; c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(S.heldX, 62); c.lineTo(hx, hy); c.stroke();
+    drawGroup(c, S.held, hx, hy, S.heldA, 1, 0);
+    c.fillStyle = '#c9a24a'; c.beginPath(); c.arc(hx, hy, 3, 0, TAU); c.fill();
+  }
+  // 完成した生き物が、立ち上がって出ていく
+  for (const an of anims) {
+    const t = an.t, g = an.g, cx = V.w / 2, cy = 360;
+    let x, y, a, sc = 1;
+    if (t < .45) { const k = easeBack(t / .45); x = an.x0 + (cx - an.x0) * k; y = an.y0 + (cy - an.y0) * k; a = an.a0 + (an.a1 - an.a0) * ease(t / .45); sc = 1 + .2 * k; }
+    else if (t < 1.25) { const k = (t - .45) / .8; x = cx; y = cy - Math.abs(Math.sin(k * Math.PI * 3)) * 26; a = an.a1 + Math.sin(k * Math.PI * 6) * .09; sc = 1.2; }
+    else { const k = (t - 1.25) / .85; x = cx + k * 60; y = cy - k * k * 620 - Math.abs(Math.sin(k * Math.PI * 4)) * 14; a = an.a1 + k * .5; sc = 1.2; }
+    if (t < .8) { c.save(); c.translate(cx, cy); c.rotate(t * .8); c.globalAlpha = (1 - t / .8) * .5; c.fillStyle = '#f6d77a';
+      for (let i = 0; i < 12; i++) { c.rotate(TAU / 12); c.beginPath(); c.moveTo(0, 0); c.lineTo(-14, -330); c.lineTo(14, -330); c.fill(); } c.restore(); }
+    drawGroup(c, g, x, y, a, sc, 0);
+    if (t > .3 && t < 1.5) { const k = (t - .3) / 1.2; c.globalAlpha = k < .8 ? 1 : (1 - k) * 5; c.font = F.dela(30); c.textAlign = 'center'; c.lineWidth = 6; c.strokeStyle = '#241c18'; c.fillStyle = '#f6d77a';
+      c.strokeText('+' + an.pt, cx, cy - 150 - k * 22); c.fillText('+' + an.pt, cx, cy - 150 - k * 22); c.globalAlpha = 1; }
+  }
+  // 火花・点数
+  for (const f of fx) {
+    const k = f.t / f.T;
+    if (f.k === 'ring') { c.strokeStyle = f.col; c.globalAlpha = 1 - k; c.lineWidth = 3.5 * (1 - k) + .5; c.beginPath(); c.arc(f.x, f.y, 6 + ease(k) * 26, 0, TAU); c.stroke(); }
+    else if (f.k === 'p') { c.fillStyle = f.col; c.globalAlpha = 1 - k; c.beginPath(); c.arc(f.x, f.y, f.r * (1 - k * .5), 0, TAU); c.fill(); }
+    else { c.globalAlpha = k < .7 ? 1 : (1 - k) / .3; c.font = F.dela(17); c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#241c18'; c.fillStyle = f.col; c.strokeText(f.s, f.x, f.y - k * 26); c.fillText(f.s, f.x, f.y - k * 26); }
+    c.globalAlpha = 1;
+  }
+  ctx.restore();
+  drawHud();
+  if (mode === 'pick') {
+    c.font = F.maru(12.5); c.textAlign = 'center'; const tw = c.measureText(WORDS.pickGuide).width + 24;
+    rrect(c, V.w / 2 - tw / 2, 150, tw, 26, 13); c.fillStyle = '#f3ead3'; c.fill(); c.fillStyle = '#2a211c'; c.fillText(WORDS.pickGuide, V.w / 2, 167.5);
+  }
+  if (flash > 0) { ctx.fillStyle = `rgba(255,248,220,${flash * .55})`; ctx.fillRect(0, 0, V.w, V.h); }
+}
+// ヒント：持っている骨の端と、箱の中のつながる相手の端を、同じように光らせる
+function drawHints(c) {
+  const g = S.held, hx = S.heldX, hy = CFG.dropY, a = S.heldA, proxy = { x: hx, y: hy, a, c: Math.cos(a), s: Math.sin(a) };
+  const mine = [], theirs = [];
+  for (const b of g.bones) for (const e of b.ends) { if (e.mate) continue; let found = false;
+    for (const og of groups) for (const ob of og.bones) for (const oe of ob.ends) if (!oe.mate && okPair(e, oe)) { found = true; if (!theirs.some(t => t.e === oe)) theirs.push({ e: oe, g: og }); }
+    if (found) mine.push(endPos(e, proxy)); }
+  const pulse = .5 + .5 * Math.sin(S.time * 6);
+  const ring = (p, big) => {
+    c.save(); c.lineWidth = 2.6; c.strokeStyle = `rgba(255,226,120,${.55 + .45 * pulse})`; c.fillStyle = `rgba(255,226,120,${.18 + .22 * pulse})`;
+    c.beginPath(); c.arc(p.x, p.y, (big ? 11 : 9) + pulse * 2.5, 0, TAU); c.fill(); c.stroke(); c.restore();
+  };
+  for (const t of theirs) ring(endPos(t.e, t.g), true);
+  for (const p of mine) ring(p, false);
+}
+function drawSample(c, sp, defs, cx, cy, w, h) {
+  const g = sp.model, bx = groupBox(g, 0), sc = Math.min(w / bx.w, h / bx.h), left = defs.slice();
+  const on = g.bones.filter(b => { const i = left.indexOf(b.def); if (i < 0) return false; left.splice(i, 1); return true; });
+  c.save(); c.translate(cx - (bx.x0 + bx.x1) / 2 * sc, cy - (bx.y0 + bx.y1) / 2 * sc); c.scale(sc, sc);
+  const one = b => { const d = b.def; c.save(); c.translate(b.lx, b.ly); c.rotate(b.la); c.drawImage(d.spriteC, d.ox, d.oy, d.sw, d.sh); c.restore(); };
+  c.globalAlpha = .45; for (const b of g.bones) if (!on.includes(b)) one(b);
+  c.globalAlpha = 1; for (const b of on) one(b);
+  c.restore();
+}
+function drawHud() {
+  const c = ctx;
+  // いま持っている骨が、何の生き物か（正しい姿の見本）
+  const cg = S.held || (S.queue[0] && (S.queue[0].group || null)), cdef = cg ? cg.bones[0].def : (S.queue[0] && S.queue[0].def);
+  card(c, 8, 8, 122, 58);
+  if (cdef) {
+    const role = { atama: '頭', dou: '胴', te: '手', ashi: '足' }[defRole(cdef)] || '';
+    c.textAlign = 'left';
+    if (tint) {   // 全身の見本。持っている骨の所だけ、色をつける
+      rrect(c, 12.5, 12.5, 66, 49, 4); c.fillStyle = '#21423c'; c.fill();
+      drawSample(c, cdef.sp, cg ? cg.bones.map(b => b.def) : [cdef], 45.5, 37, 60, 44);
+      c.fillStyle = '#6f5420'; c.font = F.maru(10.5); c.fillText(cdef.sp.name, 82, 27);
+    } else {      // 色分けなし：見本は出さない（形だけで見分ける）
+      fitGroup(c, cg || (S.queue[0].pv || (S.queue[0].pv = newGroup([makeBone(cdef)]))), 0, 45, 37, 60, 46, 1);
+      c.fillStyle = '#6f5420'; c.font = F.maru(9.5); c.fillText(WORDS.now, 82, 27);
+    }
+    c.fillStyle = '#2a211c'; c.font = F.decol(22); c.fillText(role, 82, 53);
+  }
+  // つぎ
+  card(c, 296, 8, 86, 52);
+  c.fillStyle = '#6f5420'; c.font = F.maru(9.5); c.fillText(WORDS.next, 303, 25);
+  const nx = S.queue[0];
+  if (nx) { const g = nx.group || (nx.pv || (nx.pv = newGroup([makeBone(nx.def)]))); fitGroup(c, g, 0, 350, 34, 50, 40, .8); }
+  // 点
+  c.textAlign = 'center'; c.font = F.dela(25); c.fillStyle = '#f3ead3'; c.fillText(String(S.score), 208, 34);
+  const scw = c.measureText(String(S.score)).width;
+  c.font = F.maru(11); c.fillStyle = 'rgba(243,234,211,.75)';
+  c.fillText(`${WORDS.done} ${S.done}${WORDS.unit}`, 208, 52);
+  if (S.combo > 1) { c.font = F.dela(12); c.fillStyle = '#f6d77a'; c.textAlign = 'center'; c.fillText('×' + S.combo, 208, 13); }
+}
+function renderTitle() {
+  const c = ctx; drawWall(c, V.w, V.h);
+  if (!titleArt) titleArt = buildPreset(TITLE_ART);
+  // 明かり・台
+  const cx = V.w / 2, base = 352;
+  const g = c.createRadialGradient(cx, 150, 10, cx, 300, 300); g.addColorStop(0, 'rgba(255,240,190,.26)'); g.addColorStop(1, 'rgba(255,240,190,0)');
+  c.fillStyle = g; c.beginPath(); c.moveTo(cx - 40, 0); c.lineTo(cx + 40, 0); c.lineTo(cx + 190, base + 20); c.lineTo(cx - 190, base + 20); c.fill();
+  pedestal(c, cx, base, 220, 22);
+  const a = standAngle(titleArt) + Math.sin(titleT * 1.3) * .035, bx = groupBox(titleArt, a), sc = Math.min(1.1, 280 / bx.w, 226 / bx.h);
+  drawGroup(c, titleArt, cx - (bx.x0 + bx.x1) / 2 * sc, base - bx.y1 * sc + 2 - Math.abs(Math.sin(titleT * 1.3)) * 3, a, sc, 0);
+}
+function pedestal(c, cx, y, w, h) {
+  c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(cx, y + h + 3, w * .58, h * .45, 0, 0, TAU); c.fill();
+  let g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#e9dfc4'); g.addColorStop(1, '#a99b78');
+  c.fillStyle = g; c.fillRect(cx - w / 2, y, w, h);
+  c.fillStyle = '#f7f0dc'; c.fillRect(cx - w / 2 - h * .25, y - h * .22, w + h * .5, h * .3);
+}
+
+/* ---- 結果の絵（そのままシェアする1枚。1080×1350） ---- */
+function drawResultCard(info) {
+  const W = 1080, H = 1350, cvs = document.createElement('canvas'); cvs.width = W; cvs.height = H;
+  const c = cvs.getContext('2d');
+  drawWall(c, W, H);
+  // 床
+  const fl = 905; let g = c.createLinearGradient(0, fl, 0, H); g.addColorStop(0, '#3a2414'); g.addColorStop(1, '#1c110a');
+  c.fillStyle = g; c.fillRect(0, fl, W, H - fl); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(0, fl, W, 10);
+  // 明かり
+  g = c.createRadialGradient(W / 2, 260, 30, W / 2, 520, 620); g.addColorStop(0, 'rgba(255,240,190,.34)'); g.addColorStop(1, 'rgba(255,240,190,0)');
+  c.fillStyle = g; c.beginPath(); c.moveTo(W / 2 - 110, 0); c.lineTo(W / 2 + 110, 0); c.lineTo(W / 2 + 500, 930); c.lineTo(W / 2 - 500, 930); c.fill();
+  // 見出し
+  c.textAlign = 'left'; c.fillStyle = '#f3ead3'; c.font = F.decol(74); c.fillText(WORDS.title, 64, 116);
+  c.textAlign = 'right'; c.font = F.maru(30); c.fillStyle = 'rgba(243,234,211,.8)'; c.fillText(WORDS.resultHead, W - 64, 108);
+  // さく（しんちゅうの柱と、赤いロープ）
+  for (const px of [96, W - 96]) {
+    c.strokeStyle = '#7d1f24'; c.lineWidth = 12; c.lineCap = 'round'; c.beginPath(); const dir = px < W / 2 ? -1 : 1; c.moveTo(px, 760); c.quadraticCurveTo(px + dir * 70, 850, px + dir * 150, 770); c.stroke();
+    g = c.createLinearGradient(px - 10, 0, px + 10, 0); g.addColorStop(0, '#8c6d2a'); g.addColorStop(.5, '#f0d27c'); g.addColorStop(1, '#8c6d2a');
+    c.fillStyle = g; c.fillRect(px - 8, 750, 16, 170); c.beginPath(); c.arc(px, 744, 17, 0, TAU); c.fill(); c.beginPath(); c.ellipse(px, 922, 40, 12, 0, 0, TAU); c.fill();
+  }
+  // 台と、生き物
+  const top = 860; pedestal(c, W / 2, top, 640, 62);
+  if (info.hero) {
+    const a = standAngle(info.hero), bx = groupBox(info.hero, a), sc = Math.min(3.4, 760 / bx.w, 640 / bx.h);
+    c.save(); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 30; c.shadowOffsetY = 12;
+    drawGroup(c, info.hero, W / 2 - (bx.x0 + bx.x1) / 2 * sc, top - 8 - bx.y1 * sc, a, sc, 0); c.restore();
+  }
+  // 名札
+  const py = 944, pw = 820, ph = 192; rrect(c, W / 2 - pw / 2, py + 6, pw, ph, 14); c.fillStyle = 'rgba(0,0,0,.45)'; c.fill();
+  g = c.createLinearGradient(0, py, 0, py + ph); g.addColorStop(0, '#f1d98c'); g.addColorStop(.5, '#d3aa4c'); g.addColorStop(1, '#a8802f');
+  rrect(c, W / 2 - pw / 2, py, pw, ph, 14); c.fillStyle = g; c.fill();
+  rrect(c, W / 2 - pw / 2 + 10, py + 10, pw - 20, ph - 20, 8); c.strokeStyle = 'rgba(42,33,28,.5)'; c.lineWidth = 2; c.stroke();
+  c.fillStyle = '#2a211c'; for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { c.beginPath(); c.arc(W / 2 + dx * (pw / 2 - 26), py + ph / 2 + dy * (ph / 2 - 26), 5, 0, TAU); c.fill(); }
+  c.textAlign = 'center';
+  if (info.no) { c.fillStyle = 'rgba(42,33,28,.7)'; c.font = F.maru(23); c.fillText(WORDS.specimen(info.no), W / 2, py + 38); c.fillStyle = '#2a211c'; }
+  let fs = 58; c.font = F.decol(fs); while (c.measureText(info.name).width > pw - 110 && fs > 28) { fs -= 2; c.font = F.decol(fs); }
+  const two = info.desc.length > 1;
+  c.fillText(info.name, W / 2, py + (two ? 94 : 100));
+  c.fillStyle = 'rgba(42,33,28,.85)';
+  info.desc.forEach((d, i) => {
+    let ds = i ? 24 : 30; c.font = F.maru(ds); while (c.measureText(d).width > pw - 90 && ds > 18) c.font = F.maru(--ds);
+    c.fillText(d, W / 2, py + (two ? 134 : 148) + i * 34);
+  });
+  // 完成した数と、点
+  const sy = 1150;
+  c.textAlign = 'left'; c.fillStyle = 'rgba(243,234,211,.75)'; c.font = F.maru(30); c.fillText(WORDS.done, 80, sy + 24);
+  c.fillStyle = '#f3ead3'; c.font = F.dela(92); const dn = String(info.done); c.fillText(dn, 80, sy + 118); const dw = c.measureText(dn).width;
+  c.font = F.maru(40); c.fillText(WORDS.unit, 92 + dw, sy + 114);
+  c.textAlign = 'right'; c.fillStyle = 'rgba(243,234,211,.75)'; c.font = F.maru(30); c.fillText(WORDS.best + ' ' + info.best, W - 80, sy + 24);
+  c.fillStyle = '#f6d77a'; c.font = F.dela(92); c.fillText(String(info.score), W - 136, sy + 118);
+  c.fillStyle = '#f3ead3'; c.font = F.maru(40); c.fillText(WORDS.point, W - 80, sy + 114);
+  c.textAlign = 'center'; c.font = F.maru(28); c.fillStyle = 'rgba(243,234,211,.6)'; c.fillText(WORDS.url.replace('https://', '').replace(/\/$/, ''), W / 2, H - 34);
+  return cvs;
+}
+let resultBlob = null, resultInfo = null;
+// 化石をならべて、数秒でバーっと流す
+function startParade() {
+  let list = S.doneGroups.map((g, i) => ({ g, i, od: oddness(g) }));
+  if (list.length > 10) list = list.sort((a, b) => b.od - a.od || b.i - a.i).slice(0, 10).sort((a, b) => a.i - b.i);
+  S.parade = list.map(o => ({ g: o.g, d: describe(o.g), no: o.i + 1 }));
+  S.paradeDur = clamp(.34 * S.parade.length + 1.4, 2, 4.2); S.paradeT = 0; mode = 'parade';
+  $('bar').hidden = true; sfx('rattle', .5, 1.4);
+}
+function finishParade() { showResultCard(); }
+function showResult() { if (!simMode && S.doneGroups.length) startParade(); else showResultCard(); }
+function renderParade() {
+  const c = ctx, FLR = 512, cell = 215, n = S.parade.length, k = S.paradeT / S.paradeDur, e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+  drawWall(c, V.w, V.h);
+  const g = c.createLinearGradient(0, FLR, 0, V.h); g.addColorStop(0, '#3a2414'); g.addColorStop(1, '#1c110a'); c.fillStyle = g; c.fillRect(0, FLR, V.w, V.h - FLR);
+  c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(0, FLR, V.w, 6);
+  // カメラ：いちばん左の化石がまん中に来る所から、いちばん右の化石がまん中に来る所まで、横にすべる
+  const camA = cell / 2 - V.w / 2, camB = (n - 1) * cell + cell / 2 - V.w / 2, cam = camA + (camB - camA) * e;
+  S.parade.forEach((o, i) => {
+    const px = i * cell + cell / 2 - cam;
+    if (px < -cell || px > V.w + cell) return;
+    pedestal(c, px, FLR, 170, 18);
+    const a = standAngle(o.g), bx = groupBox(o.g, a), sc = Math.min(1.3, 175 / bx.w, 300 / bx.h);
+    c.save(); c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowBlur = 10; c.shadowOffsetY = 5;
+    drawGroup(c, o.g, px - (bx.x0 + bx.x1) / 2 * sc, FLR - 2 - bx.y1 * sc, a, sc, 0); c.restore();
+    const pw = 198, ph = 58, py = FLR + 34; rrect(c, px - pw / 2, py, pw, ph, 6); c.fillStyle = '#c9a24a'; c.fill();
+    c.textAlign = 'center'; let fs = 15; c.font = F.decol(fs); while (c.measureText(o.d.name).width > pw - 16 && fs > 9) { fs--; c.font = F.decol(fs); }
+    c.fillStyle = '#2a211c'; c.fillText(o.d.name, px, py + 33);
+    c.fillStyle = 'rgba(42,33,28,.75)'; c.font = F.maru(8.5); c.fillText(WORDS.specimen(o.no), px, py + 14);
+    if (o.d.read) { let rs = 10; c.font = F.maru(rs); while (c.measureText(o.d.read).width > pw - 14 && rs > 7) c.font = F.maru(--rs); c.fillText(o.d.read, px, py + 49); }
+  });
+  c.textAlign = 'center'; c.fillStyle = '#f3ead3'; c.font = F.decol(30); c.fillText(WORDS.parade, V.w / 2, 86);
+  c.font = F.dela(22); c.fillStyle = '#f6d77a'; c.fillText(S.done + WORDS.unit, V.w / 2, 124);
+  c.font = F.maru(12); c.fillStyle = 'rgba(243,234,211,.6)'; c.fillText(WORDS.skip, V.w / 2, V.h - 22);
+}
+// 結果に飾れる化石：完成した物ぜんぶ（できた順）と、箱に残ったおかしなかたまり（3つまで）
+function showcase() {
+  const left = groups.filter(g => g.bones.length > 1).sort((a, b) => oddness(b) - oddness(a)).slice(0, 3), list = S.doneGroups.concat(left), h = pickHero();
+  if (h && !list.includes(h)) list.push(h);
+  return list;
+}
+function buildPicks(list, hero) {
+  const box = $('picks'); box.textContent = ''; box.hidden = $('pickHead').hidden = list.length < 2;
+  box.style.setProperty('--s', (list.length <= 5 ? 16.5 : list.length <= 14 ? 11.8 : 10) + 'cqw');   // 数が多い時は小さくして、全部が一目で見えるようにする
+  for (const g of list) {
+    const b = document.createElement('button'), cv = document.createElement('canvas'), N = 132; cv.width = cv.height = N;
+    fitGroup(cv.getContext('2d'), g, standAngle(g), N / 2, N / 2, N - 22, N - 22, 2);
+    b.append(cv); b.setAttribute('aria-label', describe(g).name); b.setAttribute('aria-pressed', String(g === hero));
+    b.addEventListener('click', () => {
+      if (resultInfo.hero === g) return;
+      for (const o of box.children) o.setAttribute('aria-pressed', String(o === b));
+      b.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      sfx('click', .7, 1); setHero(g);
+    });
+    box.append(b);
+  }
+}
+function setHero(hero) {
+  const d = hero ? describe(hero) : { name: 'からっぽ', desc: [WORDS.onlyDesc], wrong: 0 };
+  Object.assign(resultInfo, { hero, name: d.name, read: d.read, desc: d.desc, no: resultInfo.list.indexOf(hero) + 1 });
+  const cvs = drawResultCard(resultInfo), info = resultInfo;
+  $('resImg').src = cvs.toDataURL('image/png');
+  resultBlob = null; cvs.toBlob(b => { if (resultInfo === info && info.hero === hero) resultBlob = b; }, 'image/png');   // 続けて選んだ時、前の絵で上書きしない
+}
+function showResultCard() {
+  mode = 'result';
+  const hero = pickHero(), list = showcase();
+  let best = 0; try { best = +localStorage.getItem('hh-best') || 0; } catch (e) {}
+  if (S.score > best) { best = S.score; try { localStorage.setItem('hh-best', String(best)); } catch (e) {} }
+  resultInfo = { done: S.done, doneList: S.doneList, score: S.score, best, list };
+  fontsReady.then(() => {
+    setHero(hero); buildPicks(list, hero);
+    $('bar').hidden = true; $('result').hidden = false; $('result').scrollTop = 0;
+    const on = $('picks').querySelector('[aria-pressed="true"]'); if (on) on.scrollIntoView({ block: 'nearest' });
+    sfx('rattle', .5, 1.2); note(0, .5, .15); note(2, .5, .3);
+  });
+}
+
+/* ---- シェア・保存 ---- */
+const isTouch = () => window.matchMedia('(pointer: coarse)').matches;
+const resultFile = () => resultBlob ? new File([resultBlob], 'honehone.png', { type: 'image/png' }) : null;
+function canShareImage() { try { return !!(navigator.canShare && navigator.canShare({ files: [new File([new Blob()], 'x.png', { type: 'image/png' })] })); } catch (e) { return false; } }
+function toast(s) { const t = $('toast'); t.textContent = s; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 2600); }
+async function saveImage() {
+  const file = resultFile();
+  if (file && isTouch() && canShareImage()) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = $('resImg').src; a.download = 'honehone.png'; document.body.appendChild(a); a.click(); a.remove();
+}
+async function shareX() {
+  const text = WORDS.share(resultInfo.name, resultInfo.read, resultInfo.done, resultInfo.score) + ' ' + WORDS.tag, file = resultFile();
+  if (file && isTouch() && canShareImage()) { try { await navigator.share({ files: [file], text: text + '\n' + WORDS.url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  let copied = false;
+  try { if (resultBlob && navigator.clipboard && window.ClipboardItem) { await navigator.clipboard.write([new ClipboardItem({ 'image/png': resultBlob })]); copied = true; } } catch (e) {}
+  window.open('https://x.com/intent/tweet?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(WORDS.url), '_blank', 'noopener');
+  if (copied) toast('画像をコピーしました。投稿の画面で貼りつけられます');
+}
+
+/* ======================================================================
+   操作
+   ====================================================================== */
+function updateBar() {
+  const p = $('pips'); p.innerHTML = '';
+  for (let i = 0; i < CFG.tweezers.max; i++) { const el = document.createElement('i'); if (i < S.tweezers) el.className = 'on'; p.appendChild(el); }
+  $('btnPick').classList.toggle('empty', S.tweezers <= 0);
+  $('btnPick').classList.toggle('on', mode === 'pick');
+}
+function toLogical(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * V.w, (e.clientY - r.top) / r.height * V.h]; }
+let aiming = false;
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault(); audioInit();
+  if (mode === 'parade') { finishParade(); return; }
+  const [x, y] = toLogical(e);
+  if (mode === 'pick') { const b = boneAt(x, y); mode = 'play'; if (b) pluck(b); updateBar(); return; }
+  if (mode !== 'play') return;
+  aiming = true; S.aimX = x; try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+});
+cv.addEventListener('pointermove', e => { if (mode !== 'play') return; if (aiming || e.pointerType === 'mouse') S.aimX = toLogical(e)[0]; });
+const release = e => { if (!aiming) return; aiming = false; if (mode === 'play' && S.held && S.holdT > .12) { S.aimX = toLogical(e)[0]; const [lo, hi] = heldExt(); S.heldX = clamp(S.aimX, BOX.l - lo + 1, BOX.r - hi - 1); drop(); } };
+cv.addEventListener('pointerup', release);
+cv.addEventListener('pointercancel', () => { aiming = false; });
+window.addEventListener('keydown', e => {
+  if (mode === 'title' && (e.key === ' ' || e.key === 'Enter')) { start(); return; }
+  if (mode !== 'play') return;
+  if (e.key === 'ArrowLeft') S.aimX -= 14; else if (e.key === 'ArrowRight') S.aimX += 14;
+  else if (e.key === ' ' || e.key === 'ArrowDown') { e.preventDefault(); if (S.held && S.holdT > .12) drop(); }
+});
+$('btnPick').addEventListener('click', () => {
+  if (mode === 'pick') mode = 'play';
+  else if (mode === 'play' && S.tweezers > 0 && groups.length) { mode = 'pick'; S.guide = 0; sfx('tick', .6, 1.3); }
+  updateBar();
+});
+$('btnSnd').addEventListener('click', () => setMute(!muted));
+function setTint(v) { tint = v; try { localStorage.setItem('hh-tint', v ? '1' : '0'); } catch (e) {} for (const id of ['btnTint', 'btnTintT']) $(id).textContent = v ? WORDS.tintOn : WORDS.tintOff; }
+for (const id of ['btnTint', 'btnTintT']) $(id).addEventListener('click', () => setTint(!tint));
+setTint(tint);
+function start() {
+  audioInit(); if (actx && actx.state === 'suspended') actx.resume();
+  newGame(); mode = 'play'; $('title').hidden = true; $('result').hidden = true; $('bar').hidden = false;
+  bgmPlay(true); sfx('click', .8); note(0, .5, .05); note(4, .5, .15);
+}
+$('btnStart').addEventListener('click', start);
+$('btnAgain').addEventListener('click', start);
+$('btnShare').addEventListener('click', shareX);
+$('btnSave').addEventListener('click', saveImage);
+document.addEventListener('visibilitychange', () => { if (document.hidden) $('bgm').pause(); else if (mode === 'play' || mode === 'pick') bgmPlay(true); });
+
+/* ---- 回す ---- */
+let last = 0;
+function frame(t) {
+  const dt = Math.min(1 / 30, (t - last) / 1000 || 0); last = t;
+  if (mode === 'title') titleT += dt; else tick(dt);
+  render();
+  requestAnimationFrame(frame);
+}
+compile();
+$('how').innerHTML = WORDS.how.map(s => `<li>${s}</li>`).join('');
+setMute(muted);
+resize(); window.addEventListener('resize', resize);
+fontsReady.then(() => requestAnimationFrame(frame));
+
+/* ======================================================================
+   確認用（コンソールから使う）
+   ====================================================================== */
+const DBG = {
+  get S() { return S; }, get groups() { return groups; }, get mode() { return mode; }, CFG, SP, DEFS,
+  drawRole, start, tick, drop, pluck, describe, oddness, showResultCard, startParade, renderParade, overlapAt, assemble, complete, drawGroup, fitGroup, drawWall, pedestal, standAngle, groupBox, F, fontsReady, pickHero, showResult, gameOver, buildPreset, drawResultCard,
+  dropAt(x, deg) { if (!S.held) return false; S.heldA = deg * D2R; const [lo, hi] = heldExt(); S.aimX = S.heldX = clamp(x, BOX.l - lo + 1, BOX.r - hi - 1); drop(); return true; },
+  run(sec) { for (let i = 0; i < sec * 60; i++) tick(1 / 60); },
+  // ボット：正しい相手の端があれば、そこをねらう。なければ、いちばん低い所に寝かせて置く
+  aim(skill) {
+    const g = S.held; let best = null;
+    if (rnd() < skill) for (const hb of g.bones) for (const he of hb.ends) { if (he.mate) continue;
+      for (const tg of groups) for (const tb of tg.bones) for (const te of tb.ends) {
+        if (te.mate || !okPair(he, te)) continue;
+        // 持っている骨の端を下に向けて、相手の端の真上から落とす
+        const p = endPos(te, tg), a = Math.PI / 2 - (hb.la + he.def.dir), c = Math.cos(a), s = Math.sin(a);
+        const ox = hb.lx + Math.cos(hb.la) * he.def.x - Math.sin(hb.la) * he.def.y, oy = hb.ly + Math.sin(hb.la) * he.def.x + Math.cos(hb.la) * he.def.y;
+        const cx = p.x - (c * ox - s * oy);
+        let block = 0; for (const og of groups) for (let i = 0; i < og.circ.length; i++) if (og.wy[i] < p.y - 12 && Math.abs(og.wx[i] - p.x) < og.circ[i].r + 6) block++;
+        if (!best || block < best.pen || (block === best.pen && p.y < best.y)) best = { x: cx, a, pen: block, y: p.y };
+      } }
+    if (best) return [best.x + rr(-8, 8) * (1 - skill), best.a / D2R + rr(-30, 30) * (1 - skill)];
+    // 低い所をさがす
+    let bx = V.w / 2, by = -1;
+    for (let x = BOX.l + 30; x < BOX.r - 30; x += 20) { let top = BOX.floor; for (const og of groups) for (let i = 0; i < og.circ.length; i++) if (Math.abs(og.wx[i] - x) < 26) top = Math.min(top, og.wy[i] - og.circ[i].r); if (top > by) { by = top; bx = x; } }
+    let ba = 0, bh = 1e9; for (let d = 0; d < 180; d += 15) { const b = groupBox(g, d * D2R); if (b.h < bh) { bh = b.h; ba = d; } }
+    return [bx + rr(-15, 15), ba + (rnd() < skill ? 0 : rr(-90, 90))];
+  },
+  // 何回か通しで遊ばせて、長さと完成数を見る。skill: 0=でたらめ、1=ねらう。useTw: ピンセットを使うか
+  sim(n = 5, skill = 1, useTw = true, maxDrops = 400) {
+    const keepMode = mode, keepS = S, keepG = groups; simMode = true; const out = [];
+    for (let k = 0; k < n; k++) {
+      newGame(); mode = 'play'; let guard = 0;
+      while (mode === 'play' && S.drops < maxDrops && guard++ < 200000) {
+        if (S.held && S.holdT > .5) {
+          if (useTw && S.tweezers > 0 && rnd() < skill) { const bad = groups.find(g => wrongEnds(g).length); if (bad) { const e = wrongEnds(bad)[0]; pluck(e.bone); } }
+          const [x, a] = DBG.aim(skill); DBG.dropAt(x, a); DBG.run(1.3);
+        } else tick(1 / 60);
+      }
+      out.push({ lifts: (S.lifts || []).filter(v => v > 30).length, maxLift: Math.max(0, ...(S.lifts || [])), drops: S.drops, done: S.done, score: S.score, joints: S.joints, wrongs: S.wrongs, sec: Math.round(S.time), over: mode !== 'play' });
+    }
+    simMode = false; mode = keepMode; S = keepS; groups = keepG;
+    return out;
+  },
+};
+window.DBG = DBG;
+</script>
+<script src="https://gunhana.com/gunhana-support.js" defer></script>
+<!-- アクセス解析ここから -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-50PH44ZQKQ"></script>
+<script>
+// アクセス解析（Google アナリティクス）。数えるもの：
+//   game_start … 最初に画面を押した   result_view … 結果画面が出た
+//   share … 共有（method: x / native）   more_games … ほかのゲームも遊ぶ   author_x … 作者のX
+(function () {
+  if (location.protocol === 'file:') return;          // ダブルクリックで開いたときは送らない
+  var GAME = 'honehone';
+  window.dataLayer = window.dataLayer || [];
+  function gtag() { dataLayer.push(arguments); }
+  gtag('js', new Date());
+  gtag('config', 'G-50PH44ZQKQ');
+  function ev(name, p) { p = p || {}; p.game = GAME; gtag('event', name, p); }
+  window.ghTrack = ev;
+  var isShare = function (u) { return /\/intent\/(post|tweet)/.test(u); };
+
+  var started = false;
+  function start(e) {
+    if (started || (e.target.closest && e.target.closest('a'))) return;
+    started = true; ev('game_start');
+  }
+  addEventListener('pointerdown', start, true);
+  addEventListener('keydown', start, true);
+
+  addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href]');
+    if (!a) return;
+    if (isShare(a.href)) ev('share', { method: 'x' });
+    else if (/^https:\/\/gunhana\.com\/?$/.test(a.href)) ev('more_games');
+    else if (/x\.com\/gunhana_games\/?$/.test(a.href)) ev('author_x');
+  }, true);
+
+  var wo = window.open;
+  window.open = function (u) {
+    if (typeof u === 'string' && isShare(u)) ev('share', { method: 'x' });
+    return wo.apply(window, arguments);
+  };
+  if (navigator.share) {
+    var ns = navigator.share.bind(navigator);
+    navigator.share = function (d) { ev('share', { method: 'native' }); return ns(d); };
+  }
+
+  // 結果画面：「作者のX」のリンクが見えるようになったら1回数える
+  if (!window.GH_RESULT_MANUAL) {
+    var shown = false;
+    setInterval(function () {
+      var v = [].some.call(document.querySelectorAll('a[href^="https://x.com/gunhana_games"]'), function (a) {
+        var r = a.getBoundingClientRect();     // 画面の外に置いて隠している場合も「見えていない」
+        if (!r.width || r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) return false;
+        for (var el = a; el && el.nodeType === 1; el = el.parentElement) {
+          var s = getComputedStyle(el);
+          if (s.visibility === 'hidden' || s.opacity === '0') return false;
+        }
+        return true;
+      });
+      if (v && !shown) ev('result_view');
+      shown = v;
+    }, 1000);
+  }
+})();
+</script>
+<!-- アクセス解析ここまで -->
+</body>
+</html>
